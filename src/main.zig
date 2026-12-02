@@ -89,6 +89,7 @@ var ghosts: [NUM_GHOSTS_MAX]Ghost = @splat(.{});
 var graves: [NUM_GHOSTS_MAX]Grave = @splat(.{});
 
 const MAX_WALLS = (MAZE_COLS - 1) * MAZE_ROWS + MAZE_COLS * (MAZE_ROWS - 1);
+
 var wall_count: usize = 0;
 var walls: [MAX_WALLS]ff.Rect = @splat(.{});
 
@@ -136,6 +137,7 @@ const State = enum {
         // One-shot, so with the cheat unused this is inert.
         if (cheats.jumpToGame) {
             cheats.jumpToGame = false;
+
             startRun();
         }
 
@@ -186,9 +188,12 @@ const Menu = struct {
     ) void {
         const line_h: i32 = 8;
         const block_h = @as(i32, @intCast(lines.len - 1)) * pitch + line_h;
+
         var y = band_y + @divTrunc(band_h - block_h, 2);
+
         for (lines, colors) |line, col| {
             textCentered(line, cx, y, col);
+
             y += pitch;
         }
     }
@@ -254,6 +259,7 @@ const Init = struct {
         cam.clamp(SPACE);
 
         ghost_count = ghostCount(level);
+
         generate();
 
         Palette.apply(0);
@@ -283,23 +289,27 @@ const Game = struct {
         buryGhosts();
 
         const step = dawnStep();
+
         if (step != Palette.dawn_step) {
             Palette.apply(step);
         }
 
         if (allBuried()) {
             enterClear();
+
             return;
         }
 
         if (remainingMs() == 0) {
             enterOver();
+
             return;
         }
 
         if (cheats.stateFlip) {
             if (released(.n)) {
                 Palette.apply(0);
+
                 state = .Menu;
             }
 
@@ -335,6 +345,7 @@ const Clear = struct {
         textCentered("NIGHT CLEARED", 120, 70, .white);
 
         const b = hudPrint("+{d}", .{clear_bonus}) catch return;
+
         textCentered(b, 120, 90, .yellow);
     }
 };
@@ -359,16 +370,19 @@ const Over = struct {
         textCentered("THE NIGHT IS OVER", 120, 61, .light_gray);
 
         var b = hudPrint("SCORE {d}", .{run_score}) catch return;
+
         textCentered(b, 120, 81, .yellow);
 
         b = hudPrint("BEST {d} N{d}", .{
             Best.score,
             Best.level,
         }) catch return;
+
         textCentered(b, 120, 93, .light_gray);
 
         if (Best.time_s > 0) {
             const t: u64 = Best.time_s;
+
             b = hudPrint("SOULS {d} FASTEST {d}:{d:0>2}", .{
                 Best.total_buried,
                 t / 60,
@@ -379,6 +393,7 @@ const Over = struct {
                 Best.total_buried,
             }) catch return;
         }
+
         textCentered(b, 120, 105, .cyan);
 
         textCentered("PRESS (E) TO PLAY AGAIN!", 120, 118, .white);
@@ -456,10 +471,12 @@ fn enterClear() void {
         (level_ms - remainingMs() + 999) / 1000,
         65535,
     ));
+
     if (Best.time_s == 0 or elapsed_s < Best.time_s) Best.time_s = elapsed_s;
 
     Best.level = @max(Best.level, level);
     Best.score = @max(Best.score, run_score);
+
     Best.save();
 
     clear_frames = CLEAR_FRAMES;
@@ -471,15 +488,18 @@ fn enterOver() void {
 
     Best.level = @max(Best.level, level);
     Best.score = @max(Best.score, run_score);
+
     Best.save();
 
     const score: i16 = @intCast(@max(
         0,
         @min(run_score, @as(i32, std.math.maxInt(i16))),
     ));
+
     _ = ff.addScore(me, BOARD_SCORE, score);
 
     sound.dawn();
+
     state = .Over;
 }
 
@@ -500,12 +520,14 @@ fn generate() void {
         var p = Random.pos(inner).add(.new(margin, margin));
 
         var tries: u16 = 0;
+
         while (tries < 200 and !graveSpotOk(p, i, center)) : (tries += 1) {
             p = Random.pos(inner).add(.new(margin, margin));
         }
 
         graves[i] = .{ .pos = p };
         ghosts[i] = .{ .color = GHOST_COLORS[i] };
+
         ghosts[i].spawn(p);
     }
 
@@ -524,6 +546,7 @@ fn generateWalls() void {
     var stack: [MAZE_COLS * MAZE_ROWS]usize = undefined;
 
     var sp: usize = 1;
+
     visited[0] = true;
     stack[0] = 0;
 
@@ -539,14 +562,17 @@ fn generateWalls() void {
             next[n] = cur - 1;
             n += 1;
         }
+
         if (cx + 1 < MAZE_COLS and !visited[cur + 1]) {
             next[n] = cur + 1;
             n += 1;
         }
+
         if (cy > 0 and !visited[cur - MAZE_COLS]) {
             next[n] = cur - MAZE_COLS;
             n += 1;
         }
+
         if (cy + 1 < MAZE_ROWS and !visited[cur + MAZE_COLS]) {
             next[n] = cur + MAZE_COLS;
             n += 1;
@@ -554,6 +580,7 @@ fn generateWalls() void {
 
         if (n == 0) {
             sp -= 1;
+
             continue;
         }
 
@@ -574,6 +601,7 @@ fn generateWalls() void {
     for (0..MAZE_COLS - 1) |c| {
         for (0..MAZE_ROWS) |r| {
             if (!v_wall[c][r]) continue;
+
             if (Random.mod(u32, 100) < BRAID_PERCENT) continue;
 
             addWall(.new(
@@ -588,6 +616,7 @@ fn generateWalls() void {
     for (0..MAZE_COLS) |c| {
         for (0..MAZE_ROWS - 1) |r| {
             if (!h_wall[c][r]) continue;
+
             if (Random.mod(u32, 100) < BRAID_PERCENT) continue;
 
             addWall(.new(
@@ -721,6 +750,7 @@ fn buryGhosts() void {
         sound.burial();
 
         const ghost_color = ghost.color;
+
         grave.ghost_color = ghost_color;
         grave.filled = true;
 
@@ -791,6 +821,7 @@ fn drawBrickPattern(px: i32, py: i32, w: i32, h: i32, comptime horizontal: bool)
         fn x(along: i32, _: i32) i32 {
             return along;
         }
+
         fn y(_: i32, across: i32) i32 {
             return across;
         }
@@ -798,6 +829,7 @@ fn drawBrickPattern(px: i32, py: i32, w: i32, h: i32, comptime horizontal: bool)
         fn x(_: i32, across: i32) i32 {
             return across;
         }
+
         fn y(along: i32, _: i32) i32 {
             return along;
         }
@@ -826,6 +858,7 @@ fn drawBrickPattern(px: i32, py: i32, w: i32, h: i32, comptime horizontal: bool)
         const stagger = if (row_index & 1 == 1) brick_len / 2 else 0;
 
         var joint = stagger;
+
         while (joint < long) : (joint += brick_len) {
             if (joint == 0) continue;
 
@@ -862,6 +895,7 @@ fn renderWalls() void {
             const by = p.y + 1;
             const bw = w.size.width - 2;
             const bh = w.size.height - 2;
+
             if (bw <= 0 or bh <= 0) continue;
 
             if (w.size.width >= w.size.height) {
@@ -878,6 +912,7 @@ fn renderStars() void {
 
     for (stars, 0..) |star, i| {
         if (@mod(i + step, 6) < step) continue;
+
         star.render();
     }
 }
@@ -1109,8 +1144,11 @@ pub export fn before_exit() void {
 
 comptime {
     if (levelMs(1) != 90_000) @compileError("level 1 should be 90 s");
+
     if (levelMs(99) != 45_000) @compileError("level time should bottom out at 45 s");
+
     if (ghostCount(1) != 4) @compileError("level 1 should have 4 ghosts");
+
     if (ghostCount(99) != 8) @compileError("ghost count should cap at 8");
 
     // Wall helpers are pure, so check them at compile time.
