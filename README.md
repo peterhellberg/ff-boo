@@ -35,14 +35,14 @@ built on the [ff](https://github.com/peterhellberg/ff) SDK 🎮
 
 ## Development
 
-Build and run in the [Firefly Zero emulator](https://github.com/firefly-zero/firefly-emulator):
+Build, install, and reload the app in the [Firefly Zero emulator](https://github.com/firefly-zero/firefly-emulator):
 ```sh
 zig build run
 ```
 
-File watcher (`spy`) can be started by calling:
+Rebuild and reload automatically on source changes:
 ```sh
-zig build spy
+zig build --watch run
 ```
 
 ## Technical notes
