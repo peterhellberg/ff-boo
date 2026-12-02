@@ -79,6 +79,7 @@ var frame: u32 = 0;
 var level: u32 = 1;
 var level_ms: u64 = 0;
 var started_at: u64 = 0;
+var remaining_ms: u64 = 0;
 
 var run_score: i32 = 0;
 var clear_bonus: i32 = 0;
@@ -132,6 +133,8 @@ const State = enum {
         old = btn;
         btn = ff.readButtons(.combined);
         pad = ff.readPad(.combined).?;
+
+        updateRemaining();
 
         // Cheat: start a fresh game once, so a headless run can be profiled.
         // One-shot, so with the cheat unused this is inert.
@@ -266,6 +269,7 @@ const Init = struct {
 
         started_at = ff.getTime();
         level_ms = levelMs(level);
+        remaining_ms = level_ms;
 
         state = .Game;
     }
@@ -664,13 +668,20 @@ fn pointRectDistSq(p: ff.Point, r: ff.Rect) f32 {
 }
 
 /// True when a circle at `p` overlaps any wall. Ghosts ignore this.
-pub fn hitsWall(p: ff.Point, radius: f32) bool {
+pub fn hitsWall(p: ff.Point, radius: i32) bool {
     const radius_sq = radius * radius;
 
     for (walls[0..wall_count]) |w| {
-        if (pointRectDistSq(p, w) < radius_sq) {
-            return true;
-        }
+        const min = w.min();
+        const max = w.max();
+
+        const cx = @max(min.x, @min(p.x, max.x));
+        const cy = @max(min.y, @min(p.y, max.y));
+
+        const dx = p.x - cx;
+        const dy = p.y - cy;
+
+        if (dx * dx + dy * dy < radius_sq) return true;
     }
 
     return false;
@@ -1047,13 +1058,15 @@ fn renderHud() void {
     text(b, .new(ff.width - @as(i32, @intCast(b.len)) * 6 - 4, 24), .light_gray);
 }
 
-fn remainingMs() u64 {
+fn updateRemaining() void {
     const end = started_at + level_ms * 1000; // getTime() is microseconds
     const now = ff.getTime();
 
-    if (now >= end) return 0;
+    remaining_ms = if (now >= end) 0 else (end - now) / 1000;
+}
 
-    return (end - now) / 1000;
+fn remainingMs() u64 {
+    return remaining_ms;
 }
 
 fn dawnProgress() f32 {
